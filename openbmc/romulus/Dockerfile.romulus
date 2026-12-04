@@ -7,8 +7,11 @@ ARG PENGUIN=${REGISTRY}/rehosting/penguin:v3.1.22
 
 FROM ${FW2TAR} AS prep
 ARG DOWNLOAD_URL
-RUN apt-get update && apt-get install -y curl
-RUN curl -fL --output /input_file ${DOWNLOAD_URL}
+# Use a .mtd placed next to this Dockerfile if there is one (the build this rehost was developed against);
+# otherwise download the latest build (this image has python3 but no curl/apt-get). The Dockerfile is listed so the COPY never matches nothing.
+COPY Dockerfile.romulus *.mtd /fw/
+RUN if ls /fw/*.mtd >/dev/null 2>&1; then cp /fw/*.mtd /input_file; \
+    else python3 -c 'import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], "/input_file")' "${DOWNLOAD_URL}"; fi
 RUN fakeroot fw2tar --output /project /input_file
 
 FROM ${PENGUIN} AS run

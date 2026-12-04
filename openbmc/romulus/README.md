@@ -6,8 +6,10 @@ is an ASPEED AST2500. Only the BMC is rehosted; there is no host server behind i
 Firmware: `obmc-phosphor-image-romulus.static.mtd` from OpenBMC's public Jenkins:
 https://jenkins.openbmc.org/job/latest-master/label=docker-builder,target=romulus/
 
-Jenkins keeps only the last few builds, so the Dockerfile downloads the latest successful one. This rehost was
-developed against a November 2026 build; a newer build may need changes.
+Jenkins keeps only the last few builds, so the Dockerfile downloads the latest successful one, and the firmware
+behind that link changes over time. The build this rehost was developed and tested against is included here as
+`obmc-phosphor-image-romulus.static.mtd` (SHA-1 `5af79793a08c313a5c8992e5df2e97e4dade0e4c`). When a `.mtd` sits
+next to the Dockerfile, the build uses it instead of downloading; delete it to test the latest build.
 
 ## Configuration changes
 
