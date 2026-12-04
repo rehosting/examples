@@ -1,0 +1,89 @@
+# Base settings, duplicated from static_patches/base.yaml so a re-run of `penguin init`
+# (which regenerates static_patches/) can't undo them. This file is applied last, so it wins.
+core:
+  kernel: '6.13'          # on 4.10 (KernelVersionFinder's pick) /sbin/init can't load libsystemd-core-261.so (runs 4-6)
+  # Own NIC replacing QEMU's default one, plus a UDP forward so IPMI packets arrive on eth0
+  extra_qemu_args: "-nic user,model=virtio-net-pci,mac=52:54:00:12:34:56,hostfwd=udp::6230-:623"
+  kernel_cmdline_append: "systemd.show_status=1"   # print every [  OK  ] line, incl. "Reached target"
+env:
+  igloo_init: /sbin/init  # systemd; InitFinder guessed /usr/lib/security/pam_keyinit.so (a PAM library)
+
+pseudofiles:
+  /dev/input/by-path/platform-gpio-keys-event:
+    poll:
+      model: blocking
+    read:
+      model: empty
+    ioctl:
+      '*':
+        model: return_const
+        val: 0
+  /dev/ipmi-bt-host:
+    poll:
+      model: blocking
+    read:
+      model: empty
+    write:
+      model: discard
+    ioctl:
+      '*':
+        model: return_const
+        val: 0
+  /dev/ttyVUART0:
+    poll:
+      model: blocking
+    read:
+      model: empty
+    write:
+      model: discard
+    ioctl:
+      '*':
+        model: return_const
+        val: 0
+  /sys/class/tty/ttyVUART0/dev:
+    read:
+      model: const_buf
+      val: "247:209\n"
+
+static_files:
+  # Mask buttons: it drives physical buttons over sysfs GPIO, which isn't emulated.
+  /etc/systemd/system/xyz.openbmc_project.Chassis.Buttons.service:
+    type: symlink
+    target: /dev/null
+  # Mask power control: needs GPIO line-handle fds (see notes/power_control-strace.txt)
+  /etc/systemd/system/org.openbmc.control.Power@0.service:
+    type: symlink
+    target: /dev/null
+  /etc/systemd/system/serial-getty@ttyS4.service:
+    type: symlink
+    target: /dev/null
+  /etc/systemd/system/mboxd.service:
+    type: symlink
+    target: /dev/null
+  # Mask the wait for /org/openbmc/control/power0: Power@0 is masked, so the object
+  # never appears and this would block multi-user.target forever.
+  /etc/systemd/system/mapper-wait@-org-openbmc-control-power0.service:
+    type: symlink
+    target: /dev/null
+  # u-boot env as a regular file: penguin skips the flash, so /dev/mtd/u-boot-env doesn't exist.
+  # fw_printenv falls back to its built-in defaults on a bad CRC; fw_setenv then writes a valid env.
+  /etc/u-boot-env.bin:
+    type: host_file
+    host_path: files/u-boot-env.bin
+    mode: 420
+  /etc/fw_env.config:
+    type: inline_file
+    mode: 420
+    contents: |
+      /etc/u-boot-env.bin  0x0000  0x20000
+  # Console server config without the VUART hardware settings (lpc-address, sirq)
+  # and without mirroring to ttyS0. console-id matches what the SSH client asks for.
+  /etc/obmc-console.conf:
+    type: inline_file
+    mode: 420
+    contents: |
+      console-id = default
+  # udev would start this when the VUART hardware appears; there's no VUART, so start it at boot.
+  /etc/systemd/system/multi-user.target.wants/obmc-console@ttyVUART0.service:
+    type: symlink
+    target: /usr/lib/systemd/system/obmc-console@.service
