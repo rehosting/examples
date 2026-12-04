@@ -44,6 +44,27 @@ user manager is up. Boot is complete when `console.log` shows
 `Reached target Multi-User System`, and `systemctl is-system-running` in the root shell reports `degraded`
 (only the two kernel mounts fail).
 
+Connect to the root shell with `results/<n>/connect.sh` (or `penguin guest_cmd --shell`) once penguin reports `READY`.
+You can view the `console.log` file in the results directory as it boots.
+
+```
+13:45:10 penguin.runner INFO Loading plugins
+13:45:11 plugins.core INFO Root shell enabled over vsock (ttyS1 free); connect with results/<n>/connect.sh or 'penguin guest_cmd --shell'.
+13:45:14 penguin.runner INFO Launching rehosting
+13:45:20 plugins.netdevs INFO Failed to register netdev 'eth0' (kernel returned 0)
+13:45:28 plugins.readiness INFO READY guest=192.168.126.2 telnet=192.168.126.2 ssh=root@192.168.126.2 results=/workspace/./results/0
+13:48:10 plugins.vpn INFO      (sd-listen) binds tcp [::]:443         reach it at 192.168.126.2:443
+13:48:43 plugins.vpn INFO      (sd-listen) binds tcp [::]:22          reach it at 192.168.126.2:1022   22 is already in use
+13:49:09 plugins.vpn INFO      (sd-listen) binds tcp [::]:2200        reach it at 192.168.126.2:2200
+13:49:25 plugins.vpn INFO      (sd-listen) binds udp [::]:623         reach it at 192.168.126.2:623
+13:51:29 plugins.vpn INFO     avahi-daemon binds udp 0.0.0.0:5353     reach it at 192.168.126.2:5353
+13:51:30 plugins.vpn INFO     avahi-daemon binds udp [::]:5353        reach it at 192.168.126.2:6353   5353 is already in use
+```
+
+The services are socket-activated, so systemd itself opens the ports and they show up as `(sd-listen)`. The
+`eth0` message is expected: `eth0` is the NIC added by `extra_qemu_args`, not one of penguin's. Don't use the
+UDP 623 that penguin lists: netipmid ignores packets from penguin's bridge, so use UDP 6230 (below).
+
 Management interfaces, on the guest IP (default credentials `root` / `0penBmc`):
 
 | Interface | Port | Example |
