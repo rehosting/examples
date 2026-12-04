@@ -1,0 +1,35 @@
+plugins:
+  core:
+    timeout: 600
+  verifier:
+    continuous_eval: true
+    conditions:
+      boot_reached_multi_user:
+        type: file_contains
+        file: console.log
+        strings:
+          - 'Multi-User System'
+      bmcweb_redfish_port_443_started:
+        type: file_contains
+        file: netbinds.csv
+        strings:
+          - '(sd-listen),'
+          - ',443,'
+      dropbear_ssh_port_22_started:
+        type: file_contains
+        file: netbinds.csv
+        strings:
+          - '(sd-listen),'
+          - ',22,'
+      obmc_console_ssh_port_2200_started:
+        type: file_contains
+        file: netbinds.csv
+        strings:
+          - '(sd-listen),'
+          - ',2200,'
+      netipmid_port_623_started:
+        type: file_contains
+        file: netbinds.csv
+        strings:
+          - '(sd-listen),'
+          - ',623,'

@@ -1,0 +1,28 @@
+ARG REGISTRY=docker.io
+# OpenBMC's Jenkins keeps only the last few builds, so this is the newest successful romulus build:
+# the image behind this URL changes over time.
+ARG DOWNLOAD_URL=https://jenkins.openbmc.org/job/latest-master/label=docker-builder,target=romulus/lastSuccessfulBuild/artifact/openbmc/build/tmp/deploy/images/romulus/obmc-phosphor-image-romulus.static.mtd
+ARG FW2TAR=${REGISTRY}/rehosting/fw2tar:v2.0.24
+ARG PENGUIN=${REGISTRY}/rehosting/penguin:v3.1.22
+
+FROM ${FW2TAR} AS prep
+ARG DOWNLOAD_URL
+# Use a .mtd placed next to this Dockerfile if there is one (the build this rehost was developed against);
+# otherwise download the latest build (this image has python3 but no curl/apt-get). The Dockerfile is listed so the COPY never matches nothing.
+COPY Dockerfile.romulus *.mtd /fw/
+RUN if ls /fw/*.mtd >/dev/null 2>&1; then cp /fw/*.mtd /input_file; \
+    else python3 -c 'import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], "/input_file")' "${DOWNLOAD_URL}"; fi
+RUN fakeroot fw2tar --output /project /input_file
+
+FROM ${PENGUIN} AS run
+WORKDIR /workspace
+COPY --from=prep /project.rootfs.tar.gz /tmp
+RUN penguin init /tmp/project.rootfs.tar.gz --output_base / --output /workspace
+COPY patch_pseudofiles.yaml /workspace/
+# Blank 128 KiB u-boot environment (size from the firmware's /etc/fw_env.config)
+RUN mkdir -p /workspace/files && head -c 131072 /dev/zero > /workspace/files/u-boot-env.bin
+RUN chmod -R 777 /workspace
+CMD [ "penguin", "run", "."]
+
+FROM run AS test
+COPY patch_test.yaml /workspace/
