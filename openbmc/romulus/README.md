@@ -74,4 +74,4 @@ Management interfaces, on the guest IP (default credentials `root` / `0penBmc`):
 | IPMI over LAN (netipmid) | UDP 6230 (guest 623) | `ipmitool -I lanplus -C 17 -H <ip> -p 6230 -U root -P 0penBmc mc info` |
 | Host console (obmc-console) | TCP 2200 | `ssh -p 2200 root@<ip>` (stays attached; blank without a host) |
 
-IPMI needs both `-I lanplus` and `-C 17`: IPMI 1.5 and cipher suite 3 are rejected.
+IPMI needs both `-I lanplus` and `-C 17`: the firmware rejects the weaker IPMI 1.5 and cipher suite 3.
