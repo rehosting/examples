@@ -9,7 +9,7 @@ https://jenkins.openbmc.org/job/latest-master/label=docker-builder,target=romulu
 Jenkins keeps only the last few builds, so the Dockerfile downloads the latest successful one, and the firmware
 behind that link changes over time. To keep a consistent version, an unmodified copy of Jenkins build 1808
 (built 2026-12-03, SHA-1 `8efd8d6266414e280f3dd4a9d10ab21c093f5927`) is included here as
-`obmc-phosphor-image-romulus.static.mtd`; the test passes on it. When a `.mtd` sits next to the Dockerfile, the
+`obmc-phosphor-image-romulus.static.mtd`. When a `.mtd` sits next to the Dockerfile, the
 build uses it instead of downloading; delete it to test the latest build.
 
 ## Configuration changes
